@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Interactive StockSignal inventory dashboard preview with browser-local demo data."
+    />
+    <title>StockSignal · Interactive Preview</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#dashboard" aria-label="StockSignal dashboard">
+          <img class="brand-mark" src="icon.svg" alt="" width="32" height="32" />
+          <span>StockSignal</span>
+        </a>
+        <nav class="nav-list" aria-label="Primary navigation">
+          <a class="nav-link" href="#dashboard" data-view="dashboard">Dashboard</a>
+          <a class="nav-link" href="#products" data-view="products">Products</a>
+          <a class="nav-link" href="#low-stock" data-view="low-stock">Low stock</a>
+          <a class="nav-link" href="#history" data-view="history">History</a>
+          <a class="nav-link" href="#categories" data-view="categories">Categories</a>
+          <a class="nav-link" href="#settings" data-view="settings">Settings</a>
+        </nav>
+        <div class="sidebar-footer">
+          <strong>Maya Santos</strong>
+          <span>Owner · Northstar Supply</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <label class="sr-only" for="global-search">Search inventory</label>
+          <input
+            id="global-search"
+            class="input topbar-search"
+            type="search"
+            placeholder="Search product name or SKU"
+            autocomplete="off"
+          />
+          <button class="button button-primary" type="button" data-action="add-product">Add product</button>
+        </header>
+        <nav class="mobile-nav" aria-label="Mobile navigation">
+          <a class="nav-link" href="#dashboard" data-view="dashboard">Dashboard</a>
+          <a class="nav-link" href="#products" data-view="products">Products</a>
+          <a class="nav-link" href="#low-stock" data-view="low-stock">Low stock</a>
+          <a class="nav-link" href="#history" data-view="history">History</a>
+          <a class="nav-link" href="#categories" data-view="categories">Categories</a>
+          <a class="nav-link" href="#settings" data-view="settings">Settings</a>
+        </nav>
+
+        <div class="demo-banner">
+          <strong>Interactive preview.</strong>
+          Changes stay in this browser only.
+        </div>
+        <div id="app" aria-live="polite"></div>
+      </main>
+    </div>
+
+    <dialog id="product-dialog">
+      <form id="product-form" class="dialog-card">
+        <div class="dialog-header">
+          <div>
+            <div class="kicker">Product</div>
+            <h2 id="product-dialog-title">Add product</h2>
+          </div>
+          <button class="icon-button" type="button" data-close-dialog aria-label="Close">×</button>
+        </div>
+        <input id="product-id" type="hidden" />
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="label" for="product-name">Name</label>
+            <input id="product-name" class="input" required maxlength="100" />
+          </div>
+          <div class="form-field">
+            <label class="label" for="product-sku">SKU</label>
+            <input id="product-sku" class="input" required maxlength="40" />
+          </div>
+          <div class="form-field">
+            <label class="label" for="product-category">Category</label>
+            <select id="product-category" class="select"></select>
+          </div>
+          <div class="form-field">
+            <label class="label" for="product-unit">Unit</label>
+            <select id="product-unit" class="select">
+              <option value="pc">Piece (pc)</option>
+              <option value="box">Box</option>
+              <option value="pack">Pack</option>
+              <option value="kg">Kilogram (kg)</option>
+              <option value="L">Liter (L)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="label" for="product-threshold">Reorder threshold</label>
+            <input id="product-threshold" class="input" type="number" min="0" step="0.001" required />
+          </div>
+          <div class="form-field" id="initial-stock-field">
+            <label class="label" for="product-stock">Initial stock</label>
+            <input id="product-stock" class="input" type="number" min="0" step="0.001" value="0" required />
+          </div>
+          <div class="form-field full">
+            <label class="label" for="product-description">Description</label>
+            <textarea id="product-description" class="textarea" maxlength="400"></textarea>
+          </div>
+        </div>
+        <p id="product-error" class="field-error" role="alert"></p>
+        <div class="form-actions">
+          <button class="button button-secondary" type="button" data-close-dialog>Cancel</button>
+          <button class="button button-primary" type="submit">Save product</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="adjust-dialog">
+      <form id="adjust-form" class="dialog-card">
+        <div class="dialog-header">
+          <div>
+            <div class="kicker">Inventory movement</div>
+            <h2 id="adjust-dialog-title">Adjust stock</h2>
+          </div>
+          <button class="icon-button" type="button" data-close-dialog aria-label="Close">×</button>
+        </div>
+        <input id="adjust-product-id" type="hidden" />
+        <div class="notice notice-info" id="adjust-current"></div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="label" for="adjust-type">Movement type</label>
+            <select id="adjust-type" class="select">
+              <option value="RECEIVED">Received</option>
+              <option value="SALE_OR_USAGE">Sale or usage</option>
+              <option value="DAMAGED">Damaged</option>
+              <option value="LOST">Lost</option>
+              <option value="RETURNED">Returned</option>
+              <option value="CORRECTION">Correction</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="label" for="adjust-quantity">Quantity</label>
+            <input id="adjust-quantity" class="input" type="number" min="0.001" step="0.001" required />
+          </div>
+          <div class="form-field full">
+            <label class="label" for="adjust-reason">Reason</label>
+            <input id="adjust-reason" class="input" required maxlength="120" placeholder="Why is stock changing?" />
+          </div>
+          <div class="form-field full">
+            <label class="label" for="adjust-notes">Notes</label>
+            <textarea id="adjust-notes" class="textarea" maxlength="400"></textarea>
+          </div>
+        </div>
+        <p id="adjust-error" class="field-error" role="alert"></p>
+        <div class="form-actions">
+          <button class="button button-secondary" type="button" data-close-dialog>Cancel</button>
+          <button class="button button-primary" type="submit">Record movement</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="category-dialog">
+      <form id="category-form" class="dialog-card dialog-small">
+        <div class="dialog-header">
+          <div>
+            <div class="kicker">Category</div>
+            <h2>Add category</h2>
+          </div>
+          <button class="icon-button" type="button" data-close-dialog aria-label="Close">×</button>
+        </div>
+        <div class="form-field">
+          <label class="label" for="category-name">Name</label>
+          <input id="category-name" class="input" required maxlength="60" />
+        </div>
+        <div class="form-field">
+          <label class="label" for="category-description">Description</label>
+          <textarea id="category-description" class="textarea" maxlength="200"></textarea>
+        </div>
+        <p id="category-error" class="field-error" role="alert"></p>
+        <div class="form-actions">
+          <button class="button button-secondary" type="button" data-close-dialog>Cancel</button>
+          <button class="button button-primary" type="submit">Add category</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
