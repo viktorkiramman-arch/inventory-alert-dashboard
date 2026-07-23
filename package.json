@@ -1,0 +1,65 @@
+{
+  "name": "inventory-alert-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/setup-database.mjs",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "db:generate": "node scripts/run-prisma.mjs generate --config prisma.config.ts && node scripts/run-prisma.mjs generate --config prisma-postgres.config.ts",
+    "db:migrate": "node scripts/run-prisma.mjs migrate dev --config prisma.config.ts",
+    "db:migrate:postgres": "node scripts/run-prisma.mjs migrate dev --config prisma-postgres.config.ts",
+    "db:deploy": "node scripts/run-prisma.mjs migrate deploy --config prisma.config.ts",
+    "db:deploy:postgres": "node scripts/run-prisma.mjs migrate deploy --config prisma-postgres.config.ts",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:setup": "node scripts/setup-database.mjs",
+    "db:studio": "node scripts/run-prisma.mjs studio --config prisma.config.ts",
+    "db:studio:postgres": "node scripts/run-prisma.mjs studio --config prisma-postgres.config.ts",
+    "postinstall": "npm run db:generate"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^5.0.0",
+    "@prisma/adapter-better-sqlite3": "^7.9.0",
+    "@prisma/adapter-pg": "^7.9.0",
+    "@prisma/client": "^7.9.0",
+    "bcryptjs": "^3.0.3",
+    "next": "16.2.11",
+    "next-auth": "5.0.0-beta.32",
+    "pg": "^8.13.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-hook-form": "^7.54.2",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.0",
+    "@tailwindcss/postcss": "^4.3.0",
+    "@types/node": "^26.1.1",
+    "@types/pg": "^8.11.10",
+    "@types/react": "^19.0.3",
+    "@types/react-dom": "^19.0.2",
+    "dotenv": "^17.4.2",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.2.11",
+    "postcss": "8.5.22",
+    "prisma": "^7.9.0",
+    "tailwindcss": "^4.3.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.10"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "overrides": {
+    "postcss": "8.5.22",
+    "sharp": "0.35.0"
+  }
+}

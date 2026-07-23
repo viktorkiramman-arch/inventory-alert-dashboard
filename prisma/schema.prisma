@@ -1,0 +1,213 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  OWNER
+  INVENTORY_MANAGER
+  STAFF
+  VIEWER
+}
+
+enum ProductStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum MovementType {
+  INITIAL_STOCK
+  RECEIVED
+  SALE_OR_USAGE
+  DAMAGED
+  LOST
+  RETURNED
+  CORRECTION
+  MANUAL_ADJUSTMENT
+}
+
+enum AlertStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+enum AlertSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model User {
+  id           String           @id @default(cuid())
+  email        String           @unique
+  name         String
+  passwordHash String?
+  memberships BusinessMember[]
+  movements    InventoryMovement[]
+  auditLogs    AuditLog[]
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+}
+
+model Business {
+  id               String           @id @default(cuid())
+  name             String
+  slug             String           @unique
+  timezone         String           @default("Asia/Manila")
+  defaultThreshold Decimal          @default(5) @db.Decimal(18, 3)
+  allowNegative    Boolean          @default(false)
+  members          BusinessMember[]
+  categories       ProductCategory[]
+  products         Product[]
+  movements        InventoryMovement[]
+  alerts           InventoryAlert[]
+  units            UnitOfMeasure[]
+  auditLogs        AuditLog[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+model BusinessMember {
+  id         String   @id @default(cuid())
+  userId     String
+  businessId String
+  role       UserRole @default(STAFF)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, businessId])
+  @@index([businessId, role])
+}
+
+model ProductCategory {
+  id         String    @id @default(cuid())
+  businessId String
+  name       String
+  slug       String
+  description String?
+  business   Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  products   Product[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  archivedAt DateTime?
+
+  @@unique([businessId, slug])
+  @@index([businessId, name])
+}
+
+model UnitOfMeasure {
+  id            String    @id @default(cuid())
+  businessId    String
+  name          String
+  symbol        String
+  decimalPlaces Int       @default(0)
+  business      Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  products      Product[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  archivedAt    DateTime?
+
+  @@unique([businessId, symbol])
+  @@index([businessId, name])
+}
+
+model Product {
+  id               String              @id @default(cuid())
+  businessId       String
+  categoryId       String?
+  unitId           String
+  name             String
+  sku              String
+  normalizedSku    String
+  description      String?
+  currentStock     Decimal             @default(0) @db.Decimal(18, 3)
+  reorderThreshold Decimal             @default(5) @db.Decimal(18, 3)
+  status           ProductStatus       @default(ACTIVE)
+  version          Int                 @default(1)
+  business         Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  category         ProductCategory?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  unit             UnitOfMeasure       @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  movements        InventoryMovement[]
+  alerts           InventoryAlert[]
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  archivedAt       DateTime?
+
+  @@unique([businessId, normalizedSku])
+  @@index([businessId, status, name])
+  @@index([businessId, categoryId])
+  @@index([businessId, currentStock, reorderThreshold])
+  @@index([businessId, updatedAt])
+}
+
+model InventoryMovement {
+  id             String       @id @default(cuid())
+  businessId     String
+  productId      String
+  actorUserId    String?
+  type           MovementType
+  quantityDelta  Decimal      @db.Decimal(18, 3)
+  balanceAfter   Decimal      @db.Decimal(18, 3)
+  reason         String
+  notes          String?
+  idempotencyKey String?
+  correctionOfId String?
+  business       Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product        Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
+  actor          User?        @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  correctionOf   InventoryMovement?  @relation("MovementCorrections", fields: [correctionOfId], references: [id], onDelete: SetNull)
+  corrections    InventoryMovement[] @relation("MovementCorrections")
+  createdAt      DateTime     @default(now())
+
+  @@unique([businessId, idempotencyKey])
+  @@index([businessId, productId, createdAt])
+  @@index([businessId, type, createdAt])
+  @@index([businessId, createdAt])
+}
+
+model InventoryAlert {
+  id             String        @id @default(cuid())
+  businessId     String
+  productId      String
+  status         AlertStatus   @default(OPEN)
+  severity       AlertSeverity
+  thresholdValue Decimal       @db.Decimal(18, 3)
+  stockValue     Decimal       @db.Decimal(18, 3)
+  acknowledgedAt DateTime?
+  resolvedAt     DateTime?
+  business       Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product        Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([businessId, status, severity])
+  @@index([businessId, productId, createdAt])
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  businessId    String
+  actorUserId   String?
+  action        String
+  entityType    String
+  entityId      String
+  previousValue Json?
+  nextValue     Json?
+  requestId     String?
+  ipAddress     String?
+  business      Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  actor         User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+
+  @@index([businessId, entityType, entityId])
+  @@index([businessId, actorUserId, createdAt])
+  @@index([businessId, createdAt])
+}
