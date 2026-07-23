@@ -2,6 +2,10 @@
 
 StockSignal is a local-first inventory dashboard for products, categories, stock movements, low-stock alerts, search, history, and operational summaries.
 
+**Live preview:** [https://viktorkiramman-arch.github.io/inventory-alert-dashboard/](https://viktorkiramman-arch.github.io/inventory-alert-dashboard/)
+
+The GitHub Pages preview is an interactive, browser-local demo of the dashboard. The full application in this repository uses authenticated Next.js API routes and SQLite or PostgreSQL persistence.
+
 ## Requirements
 
 - Node.js 22.12 or newer
